@@ -1,0 +1,428 @@
+Estoy desarrollando una herramienta llamada:
+
+Win10 Debloater Utility
+
+Objetivo:
+Crear una herramienta profesional para Windows 10 (principalmente Windows 10 22H2 build 19045.x) que permita limpiar, optimizar y configurar privacidad del sistema sin romper funciones importantes.
+
+La herramienta debe estar orientada a usuarios avanzados y debe ser segura, modular, transparente y reversible.
+
+==================================================
+ESTADO ACTUAL DEL PROYECTO
+==================================================
+
+Actualmente existe una estructura modular:
+
+Win10Debloater\
+│
+├── Win10Debloater.cmd
+├── Win10Debloater.ps1
+│
+├── Modules\
+│   ├── Apps.ps1
+│   ├── Privacy.ps1
+│   ├── OneDrive.ps1
+│   ├── Services.ps1
+│   ├── ScheduledTasks.ps1
+│   ├── Restore.ps1
+│   └── Logger.ps1
+│
+└── Logs\
+
+
+El programa ya funciona mediante PowerShell ejecutado desde CMD como administrador.
+
+==================================================
+FUNCIONES YA IMPLEMENTADAS
+==================================================
+
+1) Eliminación de aplicaciones opcionales:
+
+- Microsoft Copilot
+- Enlace Móvil (Your Phone)
+- Clipchamp
+- Microsoft Teams personal
+- Microsoft News
+- Obtener ayuda
+- Introducción de Windows
+- Office Hub
+- Contactos
+- Solitario
+- Mixed Reality
+- Skype
+- Mapas
+- Print 3D
+- 3D Viewer
+- Groove Music
+- Películas y TV
+
+
+IMPORTANTE:
+NO eliminar:
+
+- Xbox
+- Xbox Gaming Services
+- Xbox Identity Provider
+- Microsoft Store
+- App Installer
+- Microsoft Photos
+- Calculadora
+- Paint
+- Bloc de notas
+- Windows Terminal
+- Edge WebView2
+- Windows Runtime
+- Dependencias UWP
+
+
+==================================================
+FUNCIONES IMPLEMENTADAS
+==================================================
+
+Módulo Privacy.ps1:
+
+Configura:
+
+- Desactivar anuncios personalizados
+- Desactivar sugerencias del menú Inicio
+- Desactivar recomendaciones de Windows
+- Reducir contenido promocional
+- Desactivar experiencias personalizadas
+- Limitar aplicaciones en segundo plano
+
+
+Módulo ScheduledTasks.ps1:
+
+Administra tareas como:
+
+- Application Experience
+- Compatibility Appraiser
+- Customer Experience Improvement Program
+- Disk Diagnostic
+
+
+Módulo Services.ps1:
+
+Optimización moderada de servicios:
+
+- DiagTrack
+- dmwappushservice
+- MapsBroker
+- RetailDemo
+
+
+Módulo OneDrive.ps1:
+
+Permite eliminar OneDrive con confirmación.
+
+
+Módulo Restore.ps1:
+
+Crea punto de restauración antes de modificar.
+
+
+Módulo Logger.ps1:
+
+Genera archivos:
+
+Logs\
+Debloat_fecha_hora.log
+
+
+==================================================
+OBJETIVO DE LA VERSION 2.0
+==================================================
+
+Transformar la herramienta actual en una utilidad profesional.
+
+Debe tener:
+
+==================================================
+1) INTERFAZ CON MENU
+==================================================
+
+Al iniciar mostrar:
+
+=================================================
+       Win10 Debloater Utility v2.0
+=================================================
+
+Sistema:
+Windows detectado
+Versión
+Build
+Arquitectura
+Usuario actual
+Permisos
+
+
+Opciones:
+
+[1] Limpieza completa recomendada
+
+[2] Eliminar aplicaciones
+
+[3] Privacidad
+
+[4] Optimización de servicios
+
+[5] Tareas programadas
+
+[6] OneDrive
+
+[7] Crear restauración
+
+[8] Restaurar cambios
+
+[9] Ver logs
+
+[0] Salir
+
+
+==================================================
+2) SISTEMA DE PERFILES
+==================================================
+
+Crear:
+
+Config\
+
+Safe.json
+
+Balanced.json
+
+Aggressive.json
+
+
+Ejemplo:
+
+
+SAFE:
+
+Eliminar:
+- Copilot
+- Enlace Móvil
+- Apps promocionales
+
+
+BALANCED:
+
+Incluye:
+- Privacidad
+- Sugerencias
+- Telemetría configurable
+- Limpieza de apps
+
+
+AGGRESSIVE:
+
+Para usuarios avanzados.
+
+
+==================================================
+3) SISTEMA DE BACKUP
+==================================================
+
+Antes de cambiar:
+
+Guardar:
+
+Backup\
+
+Registry\
+Services\
+Tasks\
+Settings\
+
+
+Debe permitir restaurar.
+
+
+==================================================
+4) MODO SIMULACION
+==================================================
+
+Agregar:
+
+--dry-run
+
+
+Ejemplo:
+
+Modo prueba:
+
+Se realizarían:
+
+REMOVE:
+Microsoft.YourPhone
+
+DISABLE:
+DiagTrack
+
+CHANGE:
+AdvertisingInfo
+
+
+Continuar?
+S/N
+
+
+==================================================
+5) MEJORAR LOGS
+==================================================
+
+Formato profesional:
+
+=================================
+Win10 Debloater Log
+=================================
+
+Sistema:
+Windows 10 Pro
+
+Build:
+19045.x
+
+Fecha:
+
+Acción:
+Eliminar aplicación
+
+Elemento:
+Microsoft.YourPhone
+
+Resultado:
+EXITOSO
+
+
+=================================
+
+
+==================================================
+6) MEJORAR VISUAL
+==================================================
+
+Agregar:
+
+- Banner ASCII
+- Colores
+- Barra de progreso
+- Porcentaje
+- Tiempo estimado
+- Estado OK / ERROR / OMITIDO
+
+
+Ejemplo:
+
+[████████░░░░] 60%
+
+Procesando:
+Microsoft.YourPhone
+
+Resultado:
+✔ Eliminado
+
+
+==================================================
+7) COMPROBACION FINAL
+==================================================
+
+Al terminar:
+
+Mostrar:
+
+
+RESUMEN
+
+Apps eliminadas:
+15
+
+Cambios privacidad:
+10
+
+Servicios:
+4
+
+Tareas:
+7
+
+
+Comprobaciones:
+
+Windows Update:
+OK
+
+Microsoft Store:
+OK
+
+Xbox:
+OK
+
+Minecraft:
+OK
+
+
+==================================================
+8) DETECCION DEL SISTEMA
+==================================================
+
+Debe comprobar:
+
+- Windows 10 / Windows 11
+- 32 o 64 bits
+- Usuario administrador
+- Versión del sistema
+
+
+Si no es compatible:
+
+Mostrar aviso.
+
+
+==================================================
+9) MEJORAS FUTURAS
+==================================================
+
+Agregar eventualmente:
+
+- Interfaz gráfica WPF/C#
+- Exportar configuración
+- Importar perfiles
+- Actualizador automático
+- Página de información
+- Botón restaurar todo
+- Modo portable
+- Creación de ejecutable EXE
+
+
+==================================================
+REGLAS IMPORTANTES
+==================================================
+
+La herramienta NO debe:
+
+- Romper Windows Update
+- Romper Microsoft Store
+- Romper Xbox/Minecraft
+- Eliminar componentes críticos
+- Desactivar servicios esenciales
+- Modificar archivos protegidos de Windows
+
+
+La prioridad es:
+
+1. Seguridad
+2. Estabilidad
+3. Transparencia
+4. Facilidad de uso
+5. Optimización
+
+
+Continuar el desarrollo desde esta base.
+Primero crear la arquitectura v2.0:
+- Core
+- Menu
+- SystemCheck
+- Logger mejorado
+- Backup
+- Configuración por perfiles

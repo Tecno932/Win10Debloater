@@ -1,0 +1,512 @@
+win10Debloater.cmd
+@echo off
+title Win10 Debloater
+
+:: Comprobar permisos de administrador
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    echo.
+    echo ============================================
+    echo Se requieren permisos de administrador.
+    echo.
+    echo Solicitando elevacion...
+    echo ============================================
+    echo.
+
+    powershell -Command "Start-Process '%~f0' -Verb RunAs"
+
+    exit
+)
+
+powershell -ExecutionPolicy Bypass -NoProfile -File "%~dp0Win10Debloater.ps1"
+
+exit
+---
+win10Debloater.ps1
+Clear-Host
+
+Import-Module "$PSScriptRoot\Modules\Logger.ps1" -Force
+
+Write-Host ""
+Write-Host "===============================================" -ForegroundColor Cyan
+Write-Host "        Windows 10 Debloater v1.0"
+Write-Host "===============================================" -ForegroundColor Cyan
+Write-Host ""
+
+Write-Host "Este programa puede eliminar aplicaciones opcionales de Windows." -ForegroundColor Yellow
+Write-Host ""
+Write-Host "Acciones disponibles:"
+Write-Host ""
+Write-Host "  ✓ Eliminar aplicaciones preinstaladas"
+Write-Host "  ✓ Generar registro (.log)"
+Write-Host ""
+Write-Host ""
+
+Read-Host "Presione ENTER para comenzar"
+
+Write-Log "Inicio del programa"
+
+Write-Host ""
+Write-Host "Cargando modulos..." -ForegroundColor Green
+
+Start-Sleep 1
+
+. "$PSScriptRoot\Modules\Apps.ps1"
+. "$PSScriptRoot\Modules\Privacy.ps1"
+. "$PSScriptRoot\Modules\ScheduledTasks.ps1"
+. "$PSScriptRoot\Modules\Services.ps1"
+. "$PSScriptRoot\Modules\OneDrive.ps1"
+. "$PSScriptRoot\Modules\Restore.ps1"
+
+
+
+Create-RestorePoint
+
+
+Remove-BloatApps
+
+
+Disable-WindowsPrivacy
+
+
+Disable-DiagnosticTasks
+
+
+Set-OptionalServices
+
+
+Remove-OneDrive
+
+Write-Host ""
+Write-Host "==============================================="
+Write-Host "Proceso terminado correctamente."
+Write-Host "==============================================="
+
+Write-Log "Proceso finalizado"
+
+Read-Host "Presione ENTER para salir"
+---
+Module/Apps.ps1
+function Remove-App {
+
+    param(
+        [string]$Name,
+        [string]$Title
+    )
+
+    Write-Host ""
+
+    Write-Host "Eliminando $Title..." -ForegroundColor Cyan
+
+    $pkg = Get-AppxPackage "*$Name*" -ErrorAction SilentlyContinue
+
+    if($pkg){
+
+        Get-AppxPackage "*$Name*" | Remove-AppxPackage -ErrorAction SilentlyContinue
+
+        Get-AppxPackage -AllUsers "*$Name*" | Remove-AppxPackage -ErrorAction SilentlyContinue
+
+        Get-AppxProvisionedPackage -Online |
+            Where-Object {$_.DisplayName -like "*$Name*"} |
+            Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue
+
+        Write-Host "    OK" -ForegroundColor Green
+
+        Write-Log "$Title eliminado"
+
+    }
+
+    else{
+
+        Write-Host "    No instalado" -ForegroundColor DarkYellow
+
+        Write-Log "$Title no estaba instalado"
+
+    }
+
+}
+
+function Remove-BloatApps {
+
+    Write-Host ""
+    Write-Host "==============================================="
+    Write-Host "ELIMINANDO APLICACIONES"
+    Write-Host "==============================================="
+    Write-Host ""
+
+    Remove-App "Microsoft.Copilot" "Copilot"
+
+    Remove-App "Microsoft.YourPhone" "Enlace Movil"
+
+    Remove-App "Clipchamp" "Clipchamp"
+
+    Remove-App "MicrosoftTeams" "Microsoft Teams"
+
+    Remove-App "Microsoft.BingNews" "Microsoft News"
+
+    Remove-App "Microsoft.GetHelp" "Obtener ayuda"
+
+    Remove-App "Microsoft.GetStarted" "Introduccion"
+
+    Remove-App "Microsoft.OfficeHub" "Office Hub"
+
+    Remove-App "Microsoft.People" "Contactos"
+
+    Remove-App "Microsoft.MicrosoftSolitaireCollection" "Solitario"
+
+    Remove-App "Microsoft.MixedReality.Portal" "Mixed Reality"
+
+    Remove-App "Microsoft.SkypeApp" "Skype"
+
+    Remove-App "Microsoft.WindowsMaps" "Mapas"
+
+    Remove-App "Microsoft.Print3D" "Print 3D"
+
+    Remove-App "Microsoft.Microsoft3DViewer" "3D Viewer"
+
+    Remove-App "Microsoft.ZuneMusic" "Groove Music"
+
+    Remove-App "Microsoft.ZuneVideo" "Peliculas y TV"
+
+}
+---
+Logger.ps1
+$Global:LogFile = "$PSScriptRoot\..\Logs\Debloat_$((Get-Date).ToString('yyyy-MM-dd_HH-mm-ss')).log"
+
+function Write-Log {
+
+    param(
+        [string]$Message
+    )
+
+    $time = Get-Date -Format "HH:mm:ss"
+
+    Add-Content $Global:LogFile "[$time] $Message"
+
+}
+---
+OneDrive.ps1
+function Remove-OneDrive {
+
+
+    Write-Host ""
+    Write-Host "==============================================="
+    Write-Host "ONEDRIVE"
+    Write-Host "==============================================="
+    Write-Host ""
+
+
+    $answer = Read-Host "Desea eliminar OneDrive? (S/N)"
+
+
+    if($answer -ne "S"){
+
+        Write-Host "Saltando OneDrive."
+        return
+
+    }
+
+
+    Write-Host "Eliminando OneDrive..." -ForegroundColor Cyan
+
+
+    try{
+
+
+        taskkill /f /im OneDrive.exe 2>$null
+
+
+        if(Test-Path "$env:SystemRoot\System32\OneDriveSetup.exe"){
+
+            Start-Process `
+            "$env:SystemRoot\System32\OneDriveSetup.exe" `
+            "/uninstall" `
+            -Wait
+
+        }
+
+
+        Write-Host "    OK" -ForegroundColor Green
+
+        Write-Log "OneDrive eliminado"
+
+
+    }
+    catch{
+
+
+        Write-Host "    Error eliminando OneDrive" -ForegroundColor Red
+
+    }
+
+}
+---
+Privacy.ps1
+function Set-RegistryValue {
+
+    param(
+        [string]$Path,
+        [string]$Name,
+        [object]$Value,
+        [string]$Description
+    )
+
+    Write-Host ""
+    Write-Host "$Description..." -ForegroundColor Cyan
+
+    try {
+
+        if(!(Test-Path $Path)){
+            New-Item -Path $Path -Force | Out-Null
+        }
+
+        Set-ItemProperty `
+            -Path $Path `
+            -Name $Name `
+            -Value $Value `
+            -Force
+
+        Write-Host "    OK" -ForegroundColor Green
+        Write-Log "$Description aplicado"
+
+    }
+    catch {
+
+        Write-Host "    ERROR" -ForegroundColor Red
+        Write-Log "$Description fallo"
+
+    }
+
+}
+
+
+
+function Disable-WindowsPrivacy {
+
+    Write-Host ""
+    Write-Host "==============================================="
+    Write-Host "CONFIGURANDO PRIVACIDAD"
+    Write-Host "==============================================="
+    Write-Host ""
+
+
+    # Desactivar contenido sugerido en Inicio
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" `
+    "SubscribedContent-338388Enabled" `
+    0 `
+    "Desactivando sugerencias del menu Inicio"
+
+
+    # Desactivar contenido promocional
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" `
+    "SubscribedContent-353694Enabled" `
+    0 `
+    "Desactivando promociones de Windows"
+
+
+    # Desactivar recomendaciones en Configuracion
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" `
+    "SubscribedContent-338393Enabled" `
+    0 `
+    "Desactivando recomendaciones"
+
+
+    # Desactivar anuncios personalizados
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo" `
+    "Enabled" `
+    0 `
+    "Desactivando anuncios personalizados"
+
+
+
+    # Desactivar experiencias personalizadas
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy" `
+    "TailoredExperiencesWithDiagnosticDataEnabled" `
+    0 `
+    "Desactivando experiencias personalizadas"
+
+
+
+    # Desactivar sugerencias de aplicaciones
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" `
+    "SystemPaneSuggestionsEnabled" `
+    0 `
+    "Desactivando sugerencias del sistema"
+
+
+
+    # Desactivar ejecución de apps en segundo plano
+
+    Set-RegistryValue `
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" `
+    "GlobalUserDisabled" `
+    1 `
+    "Desactivando aplicaciones en segundo plano"
+
+
+
+    Write-Host ""
+    Write-Host "Privacidad configurada." -ForegroundColor Green
+
+}
+---
+Restore.ps1
+function Create-RestorePoint {
+
+
+    Write-Host ""
+    Write-Host "Creando punto de restauracion..." -ForegroundColor Cyan
+
+
+    try{
+
+
+        Enable-ComputerRestore -Drive "C:\"
+
+
+        Checkpoint-Computer `
+        -Description "Antes de Win10Debloater" `
+        -RestorePointType MODIFY_SETTINGS
+
+
+        Write-Host "    Punto creado" -ForegroundColor Green
+
+        Write-Log "Punto de restauracion creado"
+
+
+    }
+    catch{
+
+
+        Write-Host "    No se pudo crear" -ForegroundColor DarkYellow
+
+    }
+
+}
+---
+ScheduledTasks.ps1
+function Disable-DiagnosticTasks {
+
+    Write-Host ""
+    Write-Host "==============================================="
+    Write-Host "DESACTIVANDO TAREAS DE DIAGNOSTICO"
+    Write-Host "==============================================="
+    Write-Host ""
+
+
+    $Tasks = @(
+
+        "\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser",
+        "\Microsoft\Windows\Application Experience\ProgramDataUpdater",
+        "\Microsoft\Windows\Application Experience\StartupAppTask",
+
+        "\Microsoft\Windows\Customer Experience Improvement Program\Consolidator",
+        "\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip",
+
+        "\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector"
+
+    )
+
+
+    foreach($task in $Tasks){
+
+        Write-Host "Procesando $task..." -ForegroundColor Cyan
+
+        try{
+
+            Disable-ScheduledTask `
+            -TaskPath ($task.Substring(0,$task.LastIndexOf("\")+1)) `
+            -TaskName ($task.Split("\")[-1]) `
+            -ErrorAction Stop
+
+
+            Write-Host "    OK" -ForegroundColor Green
+            Write-Log "Tarea deshabilitada: $task"
+
+        }
+        catch{
+
+            Write-Host "    No encontrada" -ForegroundColor DarkYellow
+
+        }
+
+    }
+
+}
+---
+Services.ps1
+function Set-OptionalServices {
+
+
+    Write-Host ""
+    Write-Host "==============================================="
+    Write-Host "OPTIMIZANDO SERVICIOS"
+    Write-Host "==============================================="
+    Write-Host ""
+
+
+    $Services = @(
+
+        "DiagTrack",
+        "dmwappushservice",
+        "MapsBroker",
+        "RetailDemo"
+
+    )
+
+
+    foreach($service in $Services){
+
+
+        Write-Host "Procesando $service..." -ForegroundColor Cyan
+
+
+        try{
+
+
+            $svc = Get-Service $service -ErrorAction Stop
+
+
+            if($svc.Status -eq "Running"){
+
+                Stop-Service $service -Force
+
+            }
+
+
+            Set-Service `
+            -Name $service `
+            -StartupType Disabled
+
+
+            Write-Host "    Deshabilitado" -ForegroundColor Green
+
+            Write-Log "Servicio deshabilitado: $service"
+
+
+        }
+        catch{
+
+
+            Write-Host "    No disponible" -ForegroundColor DarkYellow
+
+
+        }
+
+
+    }
+
+
+}
